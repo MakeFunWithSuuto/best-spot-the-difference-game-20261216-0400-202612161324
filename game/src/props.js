@@ -3,87 +3,9 @@
 // draws in the prop's own units: (0, 0) is the middle of its base and it grows upward (-y).
 // Every field a change can touch (ink, ink2, count, pattern, lit, tilt, flip) shows in the paint.
 
+import { box, disc, fillPath, glow, line, overprint, path, star } from './ink.js';
+
 const TAU = Math.PI * 2;
-
-function path(ctx, points) {
-  ctx.beginPath();
-  ctx.moveTo(points[0], points[1]);
-  for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
-  ctx.closePath();
-}
-
-function fillPath(ctx, points, color) {
-  path(ctx, points);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function disc(ctx, x, y, r, color) {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function box(ctx, x, y, w, h, color) {
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
-}
-
-function line(ctx, x1, y1, x2, y2, color, width) {
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-}
-
-/**
- * Overprints a pattern inside the current path: 0 plain, 1 stripes, 2 dots. The path must be
- * set (beginPath ... closePath) before the call.
- */
-function overprint(ctx, pattern, color, x, y, w, h) {
-  if (pattern === 0) return;
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = color;
-  if (pattern === 1) {
-    for (let sx = x; sx < x + w; sx += 10) ctx.fillRect(sx, y, 5, h);
-  } else {
-    for (let sy = y + 4; sy < y + h; sy += 9) {
-      for (let sx = x + ((sy / 9) % 2 ? 4 : 8); sx < x + w; sx += 9) {
-        ctx.beginPath();
-        ctx.arc(sx, sy, 2.2, 0, TAU);
-        ctx.fill();
-      }
-    }
-  }
-  ctx.restore();
-}
-
-function star(ctx, x, y, outer, inner, color) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i += 1) {
-    const r = i % 2 ? inner : outer;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-  }
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function glow(ctx, x, y, r, color) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, color);
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fill();
-}
 
 /** The kinds of change: the quiet ones (tilt, count, pattern, light) are the hard ones to see. */
 export const CHANGE_KINDS = ['vanish', 'appear', 'recolor', 'shift', 'resize', 'mirror', 'tilt', 'count', 'pattern', 'light'];

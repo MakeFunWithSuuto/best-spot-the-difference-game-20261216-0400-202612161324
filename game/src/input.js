@@ -1,7 +1,6 @@
 // Mouse and keyboard, turned into frame coordinates and named actions. The mouse points and
 // clicks; the arrow keys (or WASD) steer a cursor over the prints and Space or Enter clicks
 // where it rests, so the whole game plays from either.
-import { FRAME } from './tuning.js';
 
 export function makeInput(canvas, view) {
   const input = {
@@ -61,5 +60,3 @@ export function drainInput(input) {
   input.pressed = [];
   return { clicks, pressed };
 }
-
-export const FRAME_SIZE = FRAME;

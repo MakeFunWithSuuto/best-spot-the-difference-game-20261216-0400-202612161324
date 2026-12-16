@@ -53,12 +53,12 @@ function popScale(age) {
 function drawFoundMarker(ctx, change, order, age) {
   const k = popScale(age);
   const r = change.r * k;
-  ctx.lineWidth = 9;
+  ctx.lineWidth = 7.5;
   ctx.strokeStyle = COLORS.markerInk;
   ctx.beginPath();
   ctx.arc(change.x, change.y, r, 0, TAU);
   ctx.stroke();
-  ctx.lineWidth = 5.5;
+  ctx.lineWidth = 4.5;
   ctx.strokeStyle = COLORS.marker;
   ctx.stroke();
   const bx = change.x + r * 0.72;

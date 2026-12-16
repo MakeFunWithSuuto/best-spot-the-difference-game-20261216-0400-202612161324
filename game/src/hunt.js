@@ -104,7 +104,6 @@ export function useLoupe(hunt) {
   const change = hidden[0];
   const angle = rng() * Math.PI * 2;
   hunt.loupes -= 1;
-  hunt.streak = 0;
   hunt.loupe = { change, age: 0, startX: change.x + Math.cos(angle) * 90, startY: change.y + Math.sin(angle) * 70 };
   return true;
 }
@@ -123,10 +122,13 @@ export function loupeNow(hunt) {
   };
 }
 
-/** Advances the fuse and the loupe by dt seconds. */
+/**
+ * Advances the hunt's clock by dt seconds, and while the hunt is on, the fuse and the loupe too.
+ * The clock keeps running after the end so the last ring still finishes popping in.
+ */
 export function tickHunt(hunt, dt) {
-  if (hunt.status !== HUNT_ON) return;
   hunt.elapsed += dt;
+  if (hunt.status !== HUNT_ON) return;
   hunt.seconds = Math.max(0, hunt.seconds - dt);
   if (hunt.loupe) hunt.loupe.age += dt;
   if (hunt.seconds === 0) hunt.status = HUNT_BURNT;

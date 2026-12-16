@@ -2,51 +2,7 @@
 // the props (never changed, so never a difference), and a recipe: which props stand where.
 // Recipe rows: [kind, min, max, x0, x1, baseY0, baseY1, scale0, scale1, layer].
 
-const TAU = Math.PI * 2;
-
-/** A field of halftone dots, bigger toward `grow` (0 top, 1 bottom), the riso way to shade. */
-function halftone(ctx, x, y, w, h, color, step, grow) {
-  ctx.fillStyle = color;
-  for (let sy = y + step / 2; sy < y + h; sy += step) {
-    const t = (sy - y) / h;
-    const r = step * 0.42 * (grow ? t : 1 - t);
-    if (r < 0.4) continue;
-    const offset = Math.round((sy - y) / step) % 2 ? step / 2 : 0;
-    for (let sx = x + offset; sx < x + w; sx += step) {
-      ctx.beginPath();
-      ctx.arc(sx, sy, r, 0, TAU);
-      ctx.fill();
-    }
-  }
-}
-
-function band(ctx, y, h, color) {
-  ctx.fillStyle = color;
-  ctx.fillRect(0, y, 600, h);
-}
-
-function waves(ctx, y0, y1, color) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  for (let y = y0; y < y1; y += 14) {
-    ctx.beginPath();
-    for (let x = 0; x <= 600; x += 6) ctx.lineTo(x, y + Math.sin(x / 18 + y) * 2.5);
-    ctx.stroke();
-  }
-}
-
-function skyline(ctx, base, color, heights, width) {
-  ctx.fillStyle = color;
-  for (let i = 0; i < heights.length; i += 1) {
-    const h = heights[i];
-    ctx.fillRect(i * width, base - h, width - 2, h);
-    ctx.beginPath();
-    ctx.moveTo(i * width - 3, base - h);
-    ctx.lineTo(i * width + width / 2 - 1, base - h - 14);
-    ctx.lineTo(i * width + width + 1, base - h);
-    ctx.fill();
-  }
-}
+import { band, halftone, skyline, waves } from './ink.js';
 
 export const DISTRICTS = [
   {

@@ -15,7 +15,7 @@ export function effectFind(fx, change, points, streak, rng) {
     const speed = 120 + rng() * 140;
     fx.splats.push({ x: change.x, y: change.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: 3 + rng() * 4, life: 0.55 });
   }
-  fx.floats.push({ x: change.x, y: change.y - change.r - 6, text: streak > 1 ? `+${points}  streak x${streak}` : `+${points}`, life: 1.6 });
+  fx.floats.push({ x: change.x, y: change.y - change.r - 6, text: streak > 1 ? `+${points}  streak x${streak}` : `+${points}`, life: 1.0 });
   fx.flash = 0.12;
   fx.freeze = 0.06;
 }
@@ -29,7 +29,7 @@ export function effectMiss(fx, x, y, penalty) {
 
 /** A streak earned a loupe back: says so a line above the find's points. */
 export function effectLoupeEarned(fx, change) {
-  fx.floats.push({ x: change.x, y: change.y - change.r - 32, text: '+1 loupe', life: 1.6 });
+  fx.floats.push({ x: change.x, y: change.y - change.r - 32, text: '+1 loupe', life: 1.0 });
 }
 
 export function tickEffects(fx, dt) {

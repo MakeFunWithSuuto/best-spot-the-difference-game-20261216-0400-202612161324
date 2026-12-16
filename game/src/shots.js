@@ -38,12 +38,12 @@ const SHOTS = {
     const hunt = api.openPrint(0, 1, 0);
     findSome(api, [0, 1], 2.2);
     settle(api, 1.4);
-    findSome(api, [2], 0.6);
-    settle(api, 0.08);
     api.useLoupe(hunt);
-    settle(api, 1.2);
+    settle(api, 0.9);
+    findSome(api, [3], 0.4);
+    settle(api, 0.25);
     hunt.seconds = hunt.tier.seconds * 0.58;
-    const c = hunt.print.changes[3];
+    const c = hunt.print.changes[4];
     api.game.cursor = { x: Math.max(40, c.x - 120), y: Math.min(400, c.y + 70), side: 'left' };
   },
   /** Lantern Market by lamplight: five of nine found, a miss just stamped, the fuse running red. */
@@ -69,7 +69,7 @@ const SHOTS = {
   cleared(api) {
     const hunt = api.openPrint(5, 1, 2);
     findSome(api, hunt.print.changes.map((_, i) => i), 2.6);
-    settle(api, 1.5);
+    settle(api, 1.6);
   },
 };
 

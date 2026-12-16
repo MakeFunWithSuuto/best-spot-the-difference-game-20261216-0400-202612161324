@@ -35,7 +35,7 @@ stack lost a box. Click what changed before the fuse along the top burns down.
 - Finds within 5 seconds of each other build a streak: points multiply and the chime climbs. Every
   third link earns a loupe back.
 - The loupe (H) starts wide and closes in on a hidden change, magnifying the reprint where it rests.
-  Lifting it breaks the streak.
+  A print starts with 3, and a streak earns more.
 - The twin cursor echoes your pointer on the other print, so you can compare the same spot.
 - Stars for each cleared print come from the fuse left and the misses made. If the fuse burns out,
   the rest are ringed in amber.
@@ -75,6 +75,7 @@ The screenshots come from the game itself at `?shot=cover`, `?shot=lamplight`, `
 | `game/src/tuning.js` | every tunable number: layout, tiers, penalties, loupe, streak |
 | `game/src/districts.js` | the 8 districts: inks, backdrops, prop recipes |
 | `game/src/props.js` | the 24 props: size, the changes each can carry, how each is printed |
+| `game/src/ink.js` | drawing primitives: shapes, overprinted patterns, halftone fields, glow |
 | `game/src/scene.js` | lays out a print from its seed |
 | `game/src/changes.js` | hides the differences fairly, harder by tier |
 | `game/src/painter.js` | prints a panel: backdrop, props, off-register key ink, paper grain |
