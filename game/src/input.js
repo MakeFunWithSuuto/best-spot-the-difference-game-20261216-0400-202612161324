@@ -1,53 +1,65 @@
-// Keyboard and pointer input. Held keys give a steering direction; one-shot presses (start or
-// restart, pause) are queued as bit flags and taken once by the loop, so a press between two
-// frames is never lost and never counted twice.
+// Mouse and keyboard, turned into frame coordinates and named actions. The mouse points and
+// clicks; the arrow keys (or WASD) steer a cursor over the prints and Space or Enter clicks
+// where it rests, so the whole game plays from either.
+import { FRAME } from './tuning.js';
 
-export const ACTION_CONFIRM = 1;
-export const ACTION_PAUSE = 2;
+export function makeInput(canvas, view) {
+  const input = {
+    pointer: null,
+    clicks: [],
+    pressed: [],
+    held: new Set(),
+  };
 
-const LEFT = new Set(['ArrowLeft', 'KeyA']);
-const RIGHT = new Set(['ArrowRight', 'KeyD']);
-const CONFIRM = new Set(['Space', 'Enter']);
-const PAUSE = new Set(['KeyP', 'Escape']);
+  function toFrame(event) {
+    const rect = canvas.getBoundingClientRect();
+    const fit = view.fit;
+    return {
+      x: ((event.clientX - rect.left) * (canvas.width / rect.width)) / fit.scale - fit.offsetX / fit.scale,
+      y: ((event.clientY - rect.top) * (canvas.height / rect.height)) / fit.scale - fit.offsetY / fit.scale,
+    };
+  }
 
-export function createInput(target) {
-  let left = false;
-  let right = false;
-  let actions = 0;
-
+  canvas.addEventListener('pointermove', (event) => {
+    input.pointer = toFrame(event);
+  });
+  canvas.addEventListener('pointerleave', () => {
+    input.pointer = null;
+  });
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const point = toFrame(event);
+    input.pointer = point;
+    input.clicks.push(point);
+  });
   window.addEventListener('keydown', (event) => {
-    if (LEFT.has(event.code)) left = true;
-    else if (RIGHT.has(event.code)) right = true;
-    else if (CONFIRM.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_CONFIRM;
-    } else if (PAUSE.has(event.code)) {
-      if (!event.repeat) actions |= ACTION_PAUSE;
-    } else return;
-    event.preventDefault();
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Tab'].includes(key)) event.preventDefault();
+    if (!event.repeat) input.pressed.push(key);
+    input.held.add(key);
   });
   window.addEventListener('keyup', (event) => {
-    if (LEFT.has(event.code)) left = false;
-    else if (RIGHT.has(event.code)) right = false;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    input.held.delete(key);
   });
-  // A key released while the tab is hidden never sends keyup: let go of everything on blur.
-  window.addEventListener('blur', () => {
-    left = false;
-    right = false;
-  });
-  target.addEventListener('pointerdown', () => {
-    actions |= ACTION_CONFIRM;
-  });
-
-  return {
-    /** -1 for left, 1 for right, 0 for neither or both. */
-    direction() {
-      return (right ? 1 : 0) - (left ? 1 : 0);
-    },
-    /** The one-shot presses since the last call, as ACTION_* flags. */
-    takeActions() {
-      const taken = actions;
-      actions = 0;
-      return taken;
-    },
-  };
+  return input;
 }
+
+/** The held direction of the arrows or WASD, as a unit-ish vector. */
+export function heldDirection(input) {
+  const h = input.held;
+  const x = (h.has('ArrowRight') || h.has('d') ? 1 : 0) - (h.has('ArrowLeft') || h.has('a') ? 1 : 0);
+  const y = (h.has('ArrowDown') || h.has('s') ? 1 : 0) - (h.has('ArrowUp') || h.has('w') ? 1 : 0);
+  return { x, y };
+}
+
+/** Takes this frame's clicks and key presses, leaving the queues empty. */
+export function drainInput(input) {
+  const clicks = input.clicks;
+  const pressed = input.pressed;
+  input.clicks = [];
+  input.pressed = [];
+  return { clicks, pressed };
+}
+
+export const FRAME_SIZE = FRAME;

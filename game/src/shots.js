@@ -1,79 +1,81 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+// The screenshot scenes behind ?shot=<name>. Each one opens a real print and plays the real rules
+// forward (finds by clicking a difference's centre, a miss by clicking empty paper, the loupe by
+// lifting it), then freezes the clock so the same URL always gives the same frame.
 
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
+const FROZEN_AT = 12.25;
 
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
-    }
+/** Finds the print's differences listed in `which`, spacing the finds `gap` seconds apart. */
+function findSome(api, which, gap) {
+  const hunt = api.game.hunt;
+  for (const index of which) {
+    api.tickHunt(hunt, gap);
+    const change = hunt.print.changes[index];
+    api.huntClick(change.x, change.y);
   }
-  return Infinity;
 }
 
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
-  }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
+/** A point on the print at least `clear` units from every difference, for a miss. */
+function emptyPaper(hunt, clear) {
+  for (let y = 60; y < 420; y += 20) {
+    for (let x = 40; x < 560; x += 20) {
+      if (hunt.print.changes.every((c) => Math.hypot(c.x - x, c.y - y) > c.r + clear)) return { x, y };
     }
   }
-  return best;
+  return { x: 300, y: 225 };
 }
 
-/**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
- */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
+function settle(api, seconds) {
+  const steps = Math.round(seconds / 0.02);
+  for (let i = 0; i < steps; i += 1) {
+    api.tickEffects(api.game.fx, 0.02);
+    api.tickHunt(api.game.hunt, 0.02);
   }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
-  }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+}
+
+const SHOTS = {
+  /** Quayside at dusk: three of seven found in a streak, the loupe closing on a fourth. */
+  cover(api) {
+    const hunt = api.openPrint(0, 1, 0);
+    findSome(api, [0, 1], 2.2);
+    settle(api, 1.4);
+    findSome(api, [2], 0.6);
+    settle(api, 0.08);
+    api.useLoupe(hunt);
+    settle(api, 1.2);
+    hunt.seconds = hunt.tier.seconds * 0.58;
+    const c = hunt.print.changes[3];
+    api.game.cursor = { x: Math.max(40, c.x - 120), y: Math.min(400, c.y + 70), side: 'left' };
+  },
+  /** Lantern Market by lamplight: five of nine found, a miss just stamped, the fuse running red. */
+  lamplight(api) {
+    const hunt = api.openPrint(1, 2, 1);
+    findSome(api, [0, 1, 2, 3, 4], 3.1);
+    settle(api, 1.2);
+    hunt.seconds = 16.4;
+    const miss = emptyPaper(hunt, 40);
+    api.huntClick(miss.x, miss.y);
+    settle(api, 0.12);
+    api.game.cursor = { x: miss.x, y: miss.y, side: 'right' };
+  },
+  /** The town map with a few districts under way. */
+  map(api) {
+    const stars = {};
+    const played = [[0, 0, 3], [0, 1, 2], [0, 2, 1], [1, 0, 4], [1, 1, 1], [2, 0, 2], [3, 0, 3], [3, 1, 2], [5, 0, 1], [6, 0, 2]];
+    for (const [d, t, n] of played) for (let p = 0; p < n; p += 1) stars[`${d}-${t}-${p}`] = 1 + ((d + t + p) % 3);
+    api.game.progress = { stars, best: 2140 };
+    api.game.selection = { districtIndex: 1, tierIndex: 1, printIndex: 1 };
+  },
+  /** Orchard at dusk, cleared: every difference ringed and the stars counted. */
+  cleared(api) {
+    const hunt = api.openPrint(5, 1, 2);
+    findSome(api, hunt.print.changes.map((_, i) => i), 2.6);
+    settle(api, 1.5);
+  },
+};
+
+export function applyShot(name, api) {
+  const shot = SHOTS[name];
+  if (!shot) return;
+  shot(api);
+  api.game.frozenAt = FROZEN_AT;
 }
