@@ -123,6 +123,15 @@ function drawLoupe(ctx, view, lens, magnify) {
     ctx.fillStyle = 'rgba(255, 233, 160, 0.22)';
     ctx.fillRect(lens.x - lens.r, lens.y - lens.r, lens.r * 2, lens.r * 2);
   }
+  if (lens.settled) {
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = COLORS.reveal;
+    ctx.beginPath();
+    ctx.arc(lens.change.x, lens.change.y, Math.min(lens.r - 8, lens.change.r * 0.8), 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   ctx.restore();
   ctx.lineWidth = 8;
   ctx.strokeStyle = '#b8893a';

@@ -187,7 +187,7 @@ export const PROPS = {
     },
   },
   awning: {
-    name: 'market stall',
+    name: 'stall',
     box: () => [136, 104],
     changes: ['pattern', 'recolor', 'count'],
     range: { count: [2, 6] },
@@ -349,7 +349,7 @@ export const PROPS = {
     },
   },
   sign: {
-    name: 'shop sign',
+    name: 'sign',
     patternIsEmblem: true,
     box: () => [56, 70],
     changes: ['pattern', 'recolor', 'tilt'],
@@ -368,7 +368,7 @@ export const PROPS = {
     },
   },
   lamp: {
-    name: 'street lamp',
+    name: 'lamp',
     box: () => [36, 132],
     changes: ['light', 'recolor', 'tilt'],
     paint(ctx, p, c) {

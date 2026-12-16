@@ -118,7 +118,8 @@ export function loupeNow(hunt) {
     x: startX + (change.x - startX) * ease,
     y: startY + (change.y - startY) * ease,
     r: LOUPE_START_RADIUS + (LOUPE_FINAL_RADIUS - LOUPE_START_RADIUS) * ease,
-    settled: t >= 1,
+    settled: t >= 0.8,
+    change,
   };
 }
 

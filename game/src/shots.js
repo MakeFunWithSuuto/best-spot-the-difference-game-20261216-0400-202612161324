@@ -36,10 +36,10 @@ const SHOTS = {
   /** Quayside at dusk: three of seven found in a streak, the loupe closing on a fourth. */
   cover(api) {
     const hunt = api.openPrint(0, 1, 0);
-    findSome(api, [0, 1], 2.2);
+    findSome(api, [5, 1], 2.2);
     settle(api, 1.4);
     api.useLoupe(hunt);
-    settle(api, 0.9);
+    settle(api, 1.0);
     findSome(api, [3], 0.4);
     settle(api, 0.25);
     hunt.seconds = hunt.tier.seconds * 0.58;
