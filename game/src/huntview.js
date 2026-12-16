@@ -260,8 +260,22 @@ function drawTopBar(ctx, view) {
   const cx = FRAME.width / 2;
   ctx.textAlign = 'center';
   ctx.font = `700 34px ${FONT}`;
-  ctx.fillStyle = left === 0 ? COLORS.marker : COLORS.text;
-  ctx.fillText(left === 0 ? 'All found' : `${left} left to find`, cx, 38);
+  if (hunt.status === HUNT_CLEARED) {
+    ctx.fillStyle = COLORS.marker;
+    ctx.fillText('Print cleared', cx - 50, 38);
+    const stars = starsFor(hunt);
+    ctx.font = `30px ${FONT}`;
+    for (let i = 0; i < 3; i += 1) {
+      ctx.fillStyle = i < stars ? COLORS.spark : COLORS.ash;
+      ctx.fillText('★', cx + 100 + i * 30, 37);
+    }
+  } else if (hunt.status === HUNT_BURNT) {
+    ctx.fillStyle = COLORS.reveal;
+    ctx.fillText(`Fuse out: ${left} left hidden`, cx, 38);
+  } else {
+    ctx.fillStyle = COLORS.text;
+    ctx.fillText(`${left} left to find`, cx, 38);
+  }
   const gap = 24;
   const startX = cx - ((total - 1) * gap) / 2;
   for (let i = 0; i < total; i += 1) {
@@ -307,7 +321,33 @@ function drawTopBar(ctx, view) {
   ctx.fillText('H: loupe', 1074, 62);
 }
 
-/** One card per difference: found ones carry their pink number and what changed. */
+/**
+ * The evidence on a found card: the proof and the reprint cut out around the change, side by
+ * side with an arrow, so the card shows what changed as well as saying it.
+ */
+function drawEvidence(ctx, view, change, x, y, width, size) {
+  const gap = width - size * 2;
+  const crop = change.r * 1.15;
+  [['left', x], ['right', x + size + gap]].forEach(([side, cx]) => {
+    const source = view.panels[side];
+    const k = source.width / PANEL.width;
+    ctx.save();
+    roundRect(ctx, cx, y, size, size, 5);
+    ctx.clip();
+    ctx.drawImage(source, (change.x - crop) * k, (change.y - crop) * k, crop * 2 * k, crop * 2 * k, cx, y, size, size);
+    ctx.restore();
+    roundRect(ctx, cx, y, size, size, 5);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = COLORS.frame;
+    ctx.stroke();
+  });
+  ctx.fillStyle = COLORS.marker;
+  ctx.textAlign = 'center';
+  ctx.font = `700 16px ${FONT}`;
+  ctx.fillText('→', x + width / 2, y + size / 2 + 6);
+}
+
+/** One card per difference: found ones carry their pink number, a before and after, and what changed. */
 function drawTray(ctx, view) {
   const { hunt } = view;
   const changes = hunt.print.changes;
@@ -336,8 +376,11 @@ function drawTray(ctx, view) {
       ctx.fillText(String(order), x + 20, y + 27);
       ctx.textAlign = 'left';
       ctx.fillStyle = COLORS.frame;
-      fitText(ctx, capitalise(change.what), x + 10, y + 58, cardW - 16, 700, 16);
-      fitText(ctx, change.how, x + 10, y + 78, cardW - 16, 400, 15);
+      fitText(ctx, capitalise(change.what), x + 36, y + 27, cardW - 42, 700, 15);
+      drawEvidence(ctx, view, change, x + 8, y + 38, cardW - 16, 36);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = COLORS.frame;
+      fitText(ctx, change.how, x + 10, y + 90, cardW - 16, 400, 14);
     } else {
       const shown = hunt.status === HUNT_BURNT;
       ctx.setLineDash([6, 5]);
@@ -363,43 +406,25 @@ function drawTray(ctx, view) {
   ctx.textAlign = 'left';
   ctx.font = `14px ${FONT}`;
   ctx.fillStyle = COLORS.dim;
-  const lines = ['Click a change on either print', 'Arrows + Space: keyboard cursor', `Miss: fuse loses 6 s`, 'H loupe   P pause   M sound'];
-  lines.forEach((text, i) => ctx.fillText(text, hx + 14, y + 22 + i * 21));
+  helpLines(hunt).forEach(([text, strong], i) => {
+    ctx.font = `${strong ? 700 : 400} 14px ${FONT}`;
+    ctx.fillStyle = strong ? COLORS.text : COLORS.dim;
+    ctx.fillText(text, hx + 14, y + 22 + i * 21);
+  });
 }
 
-/** The banner over the prints when the hunt is over. */
-function drawEndBanner(ctx, view) {
-  const { hunt } = view;
-  if (hunt.status !== HUNT_CLEARED && hunt.status !== HUNT_BURNT) return;
-  const cleared = hunt.status === HUNT_CLEARED;
-  const w = 520;
-  const h = 150;
-  const x = FRAME.width / 2 - w / 2;
-  const y = 250;
-  roundRect(ctx, x, y, w, h, 14);
-  ctx.fillStyle = 'rgba(25, 29, 54, 0.92)';
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = cleared ? COLORS.marker : COLORS.reveal;
-  ctx.stroke();
-  ctx.textAlign = 'center';
-  ctx.fillStyle = COLORS.text;
-  ctx.font = `italic 700 32px ${SERIF}`;
-  ctx.fillText(cleared ? 'Print cleared' : 'The fuse burnt out', FRAME.width / 2, y + 46);
-  const stars = starsFor(hunt);
-  ctx.font = `34px ${FONT}`;
-  for (let i = 0; i < 3; i += 1) {
-    ctx.fillStyle = i < stars ? COLORS.spark : COLORS.ash;
-    ctx.fillText('★', FRAME.width / 2 - 44 + i * 44, y + 90);
+/**
+ * The four lines of the help box: how to play while the hunt is on, and once it is over, the
+ * result and what each key does next (so the result never covers the prints).
+ */
+function helpLines(hunt) {
+  if (hunt.status === HUNT_CLEARED) {
+    return [[`${hunt.score} pts, ${hunt.misses} misses`, true], [`best streak x${hunt.bestStreak}`, false], ['Enter: next print', true], ['R: again   Esc: town map', false]];
   }
-  ctx.font = `15px ${FONT}`;
-  ctx.fillStyle = COLORS.dim;
-  const left = remaining(hunt);
-  const line = cleared
-    ? `${hunt.score} pts   ${hunt.misses} misses   best streak x${hunt.bestStreak}`
-    : `${left} still hidden, ringed in amber`;
-  ctx.fillText(line, FRAME.width / 2, y + 116);
-  ctx.fillText(cleared ? 'Enter: next print    R: again    Esc: town map' : 'R: try again    Esc: town map', FRAME.width / 2, y + 138);
+  if (hunt.status === HUNT_BURNT) {
+    return [[`${remaining(hunt)} hidden, ringed in amber`, true], ['R: try this print again', true], ['Esc: town map', false], ['', false]];
+  }
+  return [['Click a change on either print', false], ['Arrows + Space: keyboard cursor', false], ['Miss: fuse loses 6 s', false], ['H loupe   P pause   M sound', false]];
 }
 
 export function drawHunt(ctx, view, now) {
@@ -427,5 +452,4 @@ export function drawHunt(ctx, view, now) {
     ctx.fillStyle = COLORS.dim;
     ctx.fillText('P to go on', FRAME.width / 2, 362);
   }
-  drawEndBanner(ctx, view);
 }
